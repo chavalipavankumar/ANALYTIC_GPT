@@ -1,0 +1,26 @@
+/* ── Global Reset ──────────────────────────────────────────────────────────── */
+/* All design tokens and component styles live in App.css.                     */
+/* This file only provides the bare minimum body/html reset.                   */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: #05080f;      /* matches --bg-base in App.css */
+  color: #f0f4ff;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}

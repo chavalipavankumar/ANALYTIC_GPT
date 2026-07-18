@@ -1,0 +1,26 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Node
+node_modules/
+
+# Build output
+frontend/dist/
+
+# Runtime / generated data
+vector_db/faiss_index/
+backend/chat_history.db
+data/*.pdf
+
+# OS
+.DS_Store
+Thumbs.db
