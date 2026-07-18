@@ -4,9 +4,6 @@ AnalyticsGPT is a powerful Retrieval-Augmented Generation (RAG) application that
 
 ## 👥 Developed By
 * **C.Pavan Kumar**
-* **P.Subramanyam**
-* **B.Sadiq**
-* **G.Sreenivas Reddy**
 
 ## ✨ Features
 * **Multi-File Document Upload:** Seamless drag-and-drop UI with real-time indexing feedback for uploading and processing PDFs.
