@@ -6,8 +6,9 @@ import './App.css';
 const UPLOAD_STATE = { IDLE: 'idle', UPLOADING: 'uploading', SUCCESS: 'success', ERROR: 'error' };
 
 // ── Config ────────────────────────────────────────────────────────────────────
-// Use relative path so the Vite proxy forwards /api/* → http://localhost:8000
-const API = '';
+// In production (Netlify), set VITE_API_URL to your deployed backend URL (e.g. Render).
+// In development, leave it empty so the Vite proxy forwards /api/* → localhost:8000
+const API = import.meta.env.VITE_API_URL || '';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatTime(isoOrSqlite) {
