@@ -178,22 +178,28 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
 
 @router.delete("/api/clear-docs")
 def clear_documents():
-    """Removes all PDFs from the data directory and clears the vector index."""
+    """Removes all PDFs from the data directory and clears the document store."""
     global _current_doc
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(project_root, "data")
-    index_dir = os.path.join(project_root, "vector_db", "faiss_index")
+    index_file = os.path.join(project_root, "vector_db", "documents_store.json")
 
     try:
         # Clear data directory
         if os.path.exists(data_dir):
             for f in os.listdir(data_dir):
-                if f.endswith(".pdf"):
-                    os.remove(os.path.join(data_dir, f))
+                if f.lower().endswith(".pdf"):
+                    try:
+                        os.remove(os.path.join(data_dir, f))
+                    except:
+                        pass
         
-        # Clear vector index (only the faiss_index subdirectory)
-        if os.path.exists(index_dir):
-            shutil.rmtree(index_dir)
+        # Clear document store
+        if os.path.exists(index_file):
+            try:
+                os.remove(index_file)
+            except:
+                pass
         
         _current_doc = "No document loaded"
         return {"status": "success", "message": "Project library cleared."}
