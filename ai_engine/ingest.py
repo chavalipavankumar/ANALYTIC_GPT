@@ -24,10 +24,9 @@ def build_vector_db(pdf_path=None):
         files_to_load = glob.glob(os.path.join(PROJECT_ROOT, "data", "*.pdf"))
     
     if not files_to_load:
-        print("No PDF files found to index.")
-        return
+        raise FileNotFoundError(f"No PDF files found to index in {os.path.join(PROJECT_ROOT, 'data')}")
 
-    print(f"Indexing {len(files_to_load)} document(s)...")
+    print(f"Indexing {len(files_to_load)} document(s): {files_to_load}")
 
     # 2. Load documents
     for file in files_to_load:
@@ -38,8 +37,7 @@ def build_vector_db(pdf_path=None):
             print(f"Error loading {file}: {e}")
 
     if not all_documents:
-        print("No content extracted from documents.")
-        return
+        raise ValueError("No content could be extracted from the uploaded PDF(s). The files may be scanned images or empty.")
 
     # 3. Split text into manageable chunks with better overlap for technical docs
     text_splitter = RecursiveCharacterTextSplitter(
