@@ -68,5 +68,11 @@ def build_vector_db(pdf_path=None):
     if empty_files:
         print(f"[ingest] Skipped scanned/empty files: {empty_files}")
 
+    return {
+        "files": [os.path.basename(f) for f in files_to_load],
+        "total_pages": len(all_pages),
+        "total_words": sum(len(p["content"].split()) for p in all_pages)
+    }
+
 if __name__ == "__main__":
     build_vector_db()

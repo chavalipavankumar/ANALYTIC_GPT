@@ -12,10 +12,12 @@ from ai_engine.retriever import query_analytics_gpt
 from ai_engine.ingest import build_vector_db
 from backend.database import save_message, get_history, clear_history
 
-# Track the currently loaded document name
+# Track the currently loaded document name and stats
 _current_doc: str = "No document loaded"
+_doc_stats: dict = {"total_pages": 0, "total_words": 0}
 
 router = APIRouter()
+
 
 
 # ── Request / Response Models ────────────────────────────────────────────────
@@ -153,8 +155,10 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
         raise HTTPException(status_code=400, detail=f"No valid PDFs uploaded. Errors: {', '.join(errors)}")
 
     # Rebuild vector DB from the newly uploaded PDFs
+    global _doc_stats
     try:
-        build_vector_db()
+        stats = build_vector_db()
+        _doc_stats = stats
         _current_doc = saved_files[-1] if len(saved_files) == 1 else f"{len(saved_files)} files loaded"
     except Exception as e:
         import traceback
@@ -168,10 +172,15 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
                 except: pass
         raise HTTPException(status_code=400, detail=str(e))
 
+    total_pages = _doc_stats.get("total_pages", 0)
+    total_words = _doc_stats.get("total_words", 0)
+
     return {
         "status": "success",
         "filenames": saved_files,
-        "message": f"Successfully indexed {len(saved_files)} report(s). Ready for analysis.",
+        "total_pages": total_pages,
+        "total_words": total_words,
+        "message": f"Successfully indexed {total_pages} page(s) ({total_words:,} words). Ready for analysis.",
         "errors": errors
     }
 
@@ -179,7 +188,7 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
 @router.delete("/api/clear-docs")
 def clear_documents():
     """Removes all PDFs from the data directory and clears the document store."""
-    global _current_doc
+    global _current_doc, _doc_stats
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(project_root, "data")
     index_file = os.path.join(project_root, "vector_db", "documents_store.json")
@@ -202,6 +211,7 @@ def clear_documents():
                 pass
         
         _current_doc = "No document loaded"
+        _doc_stats = {"total_pages": 0, "total_words": 0}
         return {"status": "success", "message": "Project library cleared."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to clear library: {e}")
@@ -209,5 +219,10 @@ def clear_documents():
 
 @router.get("/api/current-doc")
 def get_current_doc():
-    """Return the name of the currently loaded document."""
-    return {"status": "success", "filename": _current_doc}
+    """Return the name and stats of the currently loaded document."""
+    return {
+        "status": "success",
+        "filename": _current_doc,
+        "total_pages": _doc_stats.get("total_pages", 0),
+        "total_words": _doc_stats.get("total_words", 0)
+    }

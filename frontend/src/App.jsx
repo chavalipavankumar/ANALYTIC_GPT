@@ -84,6 +84,7 @@ export default function App() {
   const [status,      setStatus]      = useState('checking');
   const [copied,      setCopied]      = useState(null); // index of copied msg
   const [currentDoc,  setCurrentDoc]  = useState('No document loaded');
+  const [docStats,    setDocStats]    = useState({ pages: 0, words: 0 });
   const [uploadState, setUploadState] = useState(UPLOAD_STATE.IDLE);
   const [uploadMsg,   setUploadMsg]   = useState('');
   const [isDragOver,  setIsDragOver]  = useState(false);
@@ -121,10 +122,16 @@ export default function App() {
         if (!cancelled) setStatus('offline');
       }
       await loadHistory();
-      // Fetch the currently loaded document name from the backend
+      // Fetch the currently loaded document name and stats from the backend
       try {
         const docRes = await axios.get(`${API}/api/current-doc`);
-        if (docRes.data.filename && !cancelled) setCurrentDoc(docRes.data.filename);
+        if (docRes.data.filename && !cancelled) {
+          setCurrentDoc(docRes.data.filename);
+          setDocStats({
+            pages: docRes.data.total_pages || 0,
+            words: docRes.data.total_words || 0
+          });
+        }
       } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
@@ -171,6 +178,7 @@ export default function App() {
     try {
       await axios.delete(`${API}/api/clear-docs`);
       setCurrentDoc('No document loaded');
+      setDocStats({ pages: 0, words: 0 });
       setChat([]);
       loadHistory();
     } catch (err) {
@@ -203,6 +211,10 @@ export default function App() {
       
       const count = res.data.filenames?.length || 0;
       setCurrentDoc(count === 1 ? res.data.filenames[0] : `${count} files indexed`);
+      setDocStats({
+        pages: res.data.total_pages || 0,
+        words: res.data.total_words || 0
+      });
       setUploadState(UPLOAD_STATE.SUCCESS);
       setUploadMsg(res.data.message || 'Project indexed successfully!');
       setChat([]);
@@ -257,7 +269,11 @@ export default function App() {
             <div className="doc-info">
               <div className="doc-name" title={currentDoc}>{currentDoc}</div>
               <div className="doc-meta">
-                {uploadState === UPLOAD_STATE.UPLOADING ? '⏳ indexing project…' : 'Analytical Engine Ready'}
+                {uploadState === UPLOAD_STATE.UPLOADING 
+                  ? '⏳ indexing document…' 
+                  : docStats.pages > 0 
+                    ? `⚡ ${docStats.pages} page${docStats.pages > 1 ? 's' : ''} loaded (${docStats.words.toLocaleString()} words)` 
+                    : 'Analytical Engine Ready'}
               </div>
             </div>
             {uploadState === UPLOAD_STATE.UPLOADING ? (
@@ -292,7 +308,7 @@ export default function App() {
             {uploadState === UPLOAD_STATE.UPLOADING ? (
               <>
                 <span className="upload-zone-icon">⚡</span>
-                <span className="upload-zone-text">Processing Project Files…</span>
+                <span className="upload-zone-text">Processing Document…</span>
               </>
             ) : uploadState === UPLOAD_STATE.SUCCESS ? (
               <>
@@ -308,9 +324,9 @@ export default function App() {
               <>
                 <span className="upload-zone-icon">{isDragOver ? '📥' : '🚀'}</span>
                 <span className="upload-zone-text">
-                  {isDragOver ? 'Drop Project Here' : 'Analyze New Project'}
+                  {isDragOver ? 'Drop PDF Here' : 'Analyze New PDF'}
                 </span>
-                <span className="upload-zone-hint">Bulk upload PDF reports</span>
+                <span className="upload-zone-hint">Supports up to 250+ pages per PDF</span>
               </>
             )}
           </div>
@@ -414,6 +430,11 @@ export default function App() {
               <div className="doc-pill">
                 <span>📄</span>
                 <span title={currentDoc}>{currentDoc}</span>
+                {docStats.pages > 0 && (
+                  <span style={{ fontSize: '0.8rem', opacity: 0.8, background: 'rgba(255,255,255,0.1)', padding: '2px 8px', borderRadius: '12px' }}>
+                    {docStats.pages} pages
+                  </span>
+                )}
                 <span className="doc-pill-ready">● Ready</span>
               </div>
 
