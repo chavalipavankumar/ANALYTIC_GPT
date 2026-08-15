@@ -10,6 +10,9 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from ai_engine.prompts import get_analytics_prompt
 
+# Compute project root (parent of ai_engine/)
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 # Load API Key
 load_dotenv()
 
@@ -30,10 +33,10 @@ def query_analytics_gpt(user_query):
     try:
         embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
         # Ensure the index directory exists
-        if not os.path.exists("vector_db/faiss_index"):
+        if not os.path.exists(os.path.join(PROJECT_ROOT, 'vector_db', 'faiss_index')):
             return "⚠️ Vector database not found. Please upload a document first to initialize the analysis engine."
             
-        vector_db = FAISS.load_local("vector_db/faiss_index", embeddings, allow_dangerous_deserialization=True)
+        vector_db = FAISS.load_local(os.path.join(PROJECT_ROOT, 'vector_db', 'faiss_index'), embeddings, allow_dangerous_deserialization=True)
     except Exception as e:
         print(f"[retriever] Index load error: {e}")
         return "⚠️ Failed to load report index. Please try re-uploading the document."

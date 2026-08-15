@@ -5,6 +5,9 @@ from langchain_community.vectorstores import FAISS
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 
+# Absolute project root so paths work regardless of cwd (e.g. on Render)
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def build_vector_db(pdf_path=None):
     """
     Builds or updates the FAISS vector database.
@@ -18,7 +21,7 @@ def build_vector_db(pdf_path=None):
         files_to_load = [pdf_path]
     else:
         # Scan data directory for all PDFs
-        files_to_load = glob.glob("data/*.pdf")
+        files_to_load = glob.glob(os.path.join(PROJECT_ROOT, "data", "*.pdf"))
     
     if not files_to_load:
         print("No PDF files found to index.")
@@ -52,7 +55,7 @@ def build_vector_db(pdf_path=None):
 
     # 5. Create and Save Vector Database (FAISS)
     vector_db = FAISS.from_documents(docs, embeddings)
-    vector_db.save_local("vector_db/faiss_index")
+    vector_db.save_local(os.path.join(PROJECT_ROOT, "vector_db", "faiss_index"))
     
     print(f"Successfully indexed {len(docs)} chunks from {len(files_to_load)} files.")
 
