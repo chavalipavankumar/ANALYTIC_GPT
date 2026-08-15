@@ -143,8 +143,10 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
         build_vector_db() # Now scans the whole data dir
         _current_doc = saved_files[-1] if len(saved_files) == 1 else f"{len(saved_files)} files loaded"
     except Exception as e:
+        import traceback
         print(f"[routes] Ingest error: {e}")
-        raise HTTPException(status_code=500, detail="Files saved but indexing failed.")
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Files saved but indexing failed: {str(e)}")
 
     return {
         "status": "success",

@@ -13,8 +13,8 @@ from ai_engine.prompts import get_analytics_prompt
 # Compute project root (parent of ai_engine/)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Load API Key
-load_dotenv()
+# Load API Key (from PROJECT_ROOT/.env if it exists; on Render, env vars are set directly)
+load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 def format_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs)

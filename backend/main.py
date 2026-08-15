@@ -16,8 +16,12 @@ from backend.routes import router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialise the database when the server starts."""
+    """Initialise the database and ensure required directories exist."""
     init_db()
+    # Ensure data/ and vector_db/ directories exist (they are gitignored)
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    os.makedirs(os.path.join(project_root, "data"), exist_ok=True)
+    os.makedirs(os.path.join(project_root, "vector_db"), exist_ok=True)
     yield
 
 # ── App Setup ────────────────────────────────────────────────────────────────
