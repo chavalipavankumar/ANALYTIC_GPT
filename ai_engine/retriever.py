@@ -17,15 +17,20 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 def format_docs(docs):
-    return "\n\n".join(doc.page_content for doc in docs)
+    formatted = []
+    for doc in docs:
+        source = os.path.basename(doc.metadata.get("source", "Document"))
+        page = doc.metadata.get("page", 0) + 1
+        formatted.append(f"[{source} - Page {page}]:\n{doc.page_content.strip()}")
+    return "\n\n---\n\n".join(formatted)
 
 
 def _get_llm():
     """Prefer Groq when GROQ_API_KEY is set; otherwise Google Gemini."""
     if os.getenv("GROQ_API_KEY"):
         model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-        return ChatGroq(model=model, temperature=0.3)
-    return ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.3)
+        return ChatGroq(model=model, temperature=0.2)
+    return ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.2)
 
 
 def query_analytics_gpt(user_query):
@@ -48,8 +53,11 @@ def query_analytics_gpt(user_query):
     template = get_analytics_prompt()
     QA_CHAIN_PROMPT = PromptTemplate.from_template(template)
 
-    # 4. Setup Retriever - Increased K for comprehensive multi-document context
-    retriever = vector_db.as_retriever(search_kwargs={"k": 10})
+    # 4. Setup Retriever - MMR (Maximal Marginal Relevance) for high diversity and multi-page coverage
+    retriever = vector_db.as_retriever(
+        search_type="mmr",
+        search_kwargs={"k": 20, "fetch_k": 50, "lambda_mult": 0.7}
+    )
 
     # 5. The Modern LCEL Chain
     qa_chain = (

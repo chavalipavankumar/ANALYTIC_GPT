@@ -109,13 +109,27 @@ def ingest_documents(background_tasks: BackgroundTasks):
 @router.post("/api/upload")
 async def upload_pdfs(files: list[UploadFile] = File(...)):
     """
-    Accepts multiple PDF uploads, saves them to data/, and rebuilds the FAISS vector DB.
+    Accepts PDF upload(s), cleans previous session files, saves new files to data/,
+    and rebuilds the FAISS vector DB for the new project.
     """
     global _current_doc
     
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(project_root, "data")
+    index_dir = os.path.join(project_root, "vector_db", "faiss_index")
     os.makedirs(data_dir, exist_ok=True)
+
+    # Clean old files from previous sessions
+    try:
+        if os.path.exists(data_dir):
+            for f in os.listdir(data_dir):
+                if f.lower().endswith(".pdf"):
+                    try:
+                        os.remove(os.path.join(data_dir, f))
+                    except Exception:
+                        pass
+    except Exception as e:
+        print(f"[routes] Cleanup warning: {e}")
 
     saved_files = []
     errors = []
@@ -138,20 +152,26 @@ async def upload_pdfs(files: list[UploadFile] = File(...)):
     if not saved_files:
         raise HTTPException(status_code=400, detail=f"No valid PDFs uploaded. Errors: {', '.join(errors)}")
 
-    # Rebuild vector DB from all PDFs in the data directory
+    # Rebuild vector DB from the newly uploaded PDFs
     try:
-        build_vector_db() # Now scans the whole data dir
+        build_vector_db()
         _current_doc = saved_files[-1] if len(saved_files) == 1 else f"{len(saved_files)} files loaded"
     except Exception as e:
         import traceback
         print(f"[routes] Ingest error: {e}")
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Files saved but indexing failed: {str(e)}")
+        # Clean up failed files
+        for f in saved_files:
+            fp = os.path.join(data_dir, f)
+            if os.path.exists(fp):
+                try: os.remove(fp)
+                except: pass
+        raise HTTPException(status_code=400, detail=str(e))
 
     return {
         "status": "success",
         "filenames": saved_files,
-        "message": f"Successfully indexed {len(saved_files)} reports. Ready for analysis.",
+        "message": f"Successfully indexed {len(saved_files)} report(s). Ready for analysis.",
         "errors": errors
     }
 
